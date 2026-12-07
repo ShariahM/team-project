@@ -155,18 +155,6 @@ public class MovieService implements ExploreDataAccessInterface {
     }
 
     /**
-     * Retrieves TMDB's currently popular movies.
-     *
-     * @return the popular movies
-     * @throws IOException if the request fails or TMDB returns an error response
-     * @throws InterruptedException if the request is interrupted
-     */
-    public List<Movie> getPopularMovies() throws IOException, InterruptedException {
-        JsonObject response = getJsonObject("/movie/popular");
-        return MovieFactory.createMovies(getResults(response));
-    }
-
-    /**
      * Retrieves TMDB's recommendations for a movie.
      *
      * @param movieId the TMDB movie ID
