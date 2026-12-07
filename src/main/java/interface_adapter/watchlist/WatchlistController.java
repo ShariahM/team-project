@@ -1,48 +1,58 @@
 package interface_adapter.watchlist;
 
+import java.util.Collection;
+import use_case.watchlist.AddToWatchlistInputData;
 import use_case.watchlist.WatchlistInputBoundary;
 
-/**
- * Controller for forwarding user watchlist actions to the watchlist use case interactor.
- */
 public class WatchlistController {
-  private final WatchlistInputBoundary watchlistInteractor;
+    private final WatchlistInputBoundary watchlistInteractor;
 
-  /**
-   * Creates a watchlist controller backed by the given input boundary.
-   *
-   * @param watchlistInteractor the watchlist use case input boundary
-   */
-  public WatchlistController(WatchlistInputBoundary watchlistInteractor) {
-    this.watchlistInteractor = watchlistInteractor;
-  }
+    public WatchlistController(WatchlistInputBoundary watchlistInteractor) {
+        this.watchlistInteractor = watchlistInteractor;
+    }
 
-  /**
-   * Requests that the watchlist entries be loaded.
-   */
-  public void loadWatchlist() {
-    watchlistInteractor.loadWatchlist();
-  }
+    public void loadWatchlist() {
+        watchlistInteractor.loadWatchlist();
+    }
 
-  /**
-   * Requests an update to an existing review in the watchlist.
-   *
-   * @param movieId the movie identifier
-   * @param newRating the updated rating
-   * @param newReviewText the updated review text
-   * @param newDateWatched the updated watch date in YYYY-MM-DD format
-   */
-  public void updateReview(int movieId, double newRating, String newReviewText,
-      String newDateWatched) {
-    watchlistInteractor.updateReview(movieId, newRating, newReviewText, newDateWatched);
-  }
+    /**
+     * Adds a watched movie review entry to the user's watchlist.
+     *
+     * @param movieId the TMDB movie identifier
+     * @param title the movie title
+     * @param releaseYear the release year, or 0 if unknown
+     * @param genres the movie's genre names
+     * @param director the director's name
+     * @param overview the movie synopsis
+     * @param posterUrl the full poster image URL
+     * @param runtimeMinutes the runtime in minutes
+     * @param rating the user's rating between 0.0 and 5.0
+     * @param reviewText optional user review text
+     * @param dateWatched the date watched in YYYY-MM-DD format
+     */
+    public void addToWatchlist(
+            int movieId,
+            String title,
+            int releaseYear,
+            Collection<String> genres,
+            String director,
+            String overview,
+            String posterUrl,
+            int runtimeMinutes,
+            double rating,
+            String reviewText,
+            String dateWatched) {
+        final AddToWatchlistInputData inputData = new AddToWatchlistInputData(
+                movieId, title, releaseYear, genres, director, overview, posterUrl,
+                runtimeMinutes, rating, reviewText, dateWatched);
+        watchlistInteractor.addToWatchlist(inputData);
+    }
 
-  /**
-   * Requests removal of a movie review from the watchlist.
-   *
-   * @param movieId the movie identifier
-   */
-  public void deleteReview(int movieId) {
-    watchlistInteractor.deleteReview(movieId);
-  }
+    public void updateReview(int movieID, double newRating, String newReviewText, String newDateWatched) {
+        watchlistInteractor.updateReview(movieID, newRating, newReviewText, newDateWatched);
+    }
+
+    public void deleteReview(int movieID) {
+        watchlistInteractor.deleteReview(movieID);
+    }
 }

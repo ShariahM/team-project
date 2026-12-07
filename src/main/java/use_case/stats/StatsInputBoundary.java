@@ -1,5 +1,7 @@
 package use_case.stats;
 
+/** Input boundary for the stats use case. */
 public interface StatsInputBoundary {
-    void execute();
+  /** Computes the viewing stats and hands them to the presenter. */
+  void execute();
 }
