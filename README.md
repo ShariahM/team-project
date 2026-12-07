@@ -1,7 +1,5 @@
 # Letterboxd Clone
 
-> This README is still in progress and will be updated as the project develops.
-
 A Java Swing desktop application for discovering movies, maintaining a watchlist,
 recording ratings and opinions, and exploring recommendations and viewing statistics.
 
@@ -14,11 +12,11 @@ Shariah Mirza
 
 ## User Stories 
 ### As a user I want to ..
-Search movies by title and select a result  
-Save movies to watch, track watched movies, and record ratings and opinions  
-Discover movies based on films I rated highly  
-See a movie’s poster, title, year, genres, director, cast, and my watched status and rating  
-See my highest-rated genre, total minutes watched, and minutes watched per month  
+Search movies by title and select a result (Christian)  
+Save movies to watch, track watched movies, and record ratings and opinions (Shariah)  
+Discover movies based on films I rated highly (Benjamin)  
+See a movie’s poster, title, year, genres, director, cast, runtime, overview, and my watched status and rating (Bayan)  
+See my highest-rated genre, total minutes watched, and minutes watched per month (Aarit)  
 
 ## MVP
 
@@ -108,7 +106,7 @@ is there; `AppBuilder` is the only place that chooses it.
 **Actor:** User
 
 **Main flow:**
-1. The user selects a movie from Explore or Recommendations and chooses "View details".
+1. The user chooses "View details" on a movie in Explore, Recommendations or the Watchlist.
 2. The app loads the selected movie from TMDB.
 3. The app shows the poster, title, release year, genres, director, cast, overview and runtime.
 4. The app shows whether the movie is in the user's watchlist, whether it has been watched, and the saved rating.
@@ -119,6 +117,7 @@ is there; `AppBuilder` is the only place that chooses it.
 - 1a. No movie is selected: the app asks the user to select a movie.
 - 2a. The movie details cannot be loaded: the app shows an error and asks the user to try again.
 - 2b. TMDB does not contain the selected movie: the app reports that the movie was not found.
+- 3a. TMDB has no runtime or overview for the movie: the app shows "Runtime unknown" or "No overview available."
 - 6a. The rating or watched date is invalid, or the date is before the movie's release year: the app shows a validation message and keeps the form open.
 - 6b. The movie was added to the watchlist in the meantime: the app reports that the movie is already saved.
 
@@ -140,7 +139,15 @@ is there; `AppBuilder` is the only place that chooses it.
 ## Technology and API
 
 - **Java 11**, **Swing**, and **Maven**.
-- **[TMDB API](https://developer.themoviedb.org/docs/getting-started)** 
+- **[TMDB API](https://developer.themoviedb.org/docs/getting-started)**, called through `MovieService`:
+
+| Endpoint | Use case | What it returns |
+|---|---|---|
+| `GET /search/movie` | Explore | Movies whose title matches the search |
+| `GET /movie/{id}?append_to_response=credits` | Movie Details | The movie's details plus its credits (director and cast) in one request |
+| `GET /movie/{id}/recommendations` | Recommendations | Movies TMDB recommends for one of the user's favourites |
+
+Posters are loaded from TMDB's image server (`image.tmdb.org`).
 
 
 ## How to Run
