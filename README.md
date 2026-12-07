@@ -34,7 +34,7 @@ Each teammate owns the corresponding feature above.
 1. The user opens the Explore page.
 2. The user enters all or part of a movie title and submits the search.
 3. The app searches TMDB for matching movies.
-4. The app shows the matching movies and their available poster, title, and release year.
+4. The app lists the matching movies by title and release year (the year is left out when TMDB has none).
 5. The user selects a movie and chooses "View details".
 6. The app loads the movie's full details and opens the details view.
 
