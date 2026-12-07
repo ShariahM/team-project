@@ -55,68 +55,23 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
   @Override
   public void execute() {
     final List<Review> reviews = ratedMoviesDataAccess.getAllReviews();
-
     final List<Review> seeds = pickSeeds(reviews);
     if (seeds.isEmpty()) {
       presenter.prepareFailView(NO_HIGH_RATINGS_MESSAGE);
       return;
     }
 
-    final Set<Integer> alreadyRated = new HashSet<>();
-    for (Review review : reviews) {
-      alreadyRated.add(review.getMovie().getMovieID());
+    final CandidatePool pool;
+    try {
+      pool = collectCandidates(seeds, ratedMovieIds(reviews));
+    } catch (IOException exception) {
+      presenter.prepareFailView(LOAD_FAILED_MESSAGE + describe(exception));
+      return;
     }
 
-    // Keyed by movie id, so a movie recommended by several seeds is one candidate.
-    final Map<Integer, Candidate> candidates = new LinkedHashMap<>();
-    // Each seed's own candidates in TMDB order, used for taking turns.
-    final List<List<Candidate>> perSeed = new ArrayList<>();
-    for (Review seed : seeds) {
-      final List<Movie> recommended;
-      try {
-        recommended = recommendationsDataAccess.getRecommendationsFor(seedId(seed));
-      } catch (IOException exception) {
-        presenter.prepareFailView(LOAD_FAILED_MESSAGE + describe(exception));
-        return;
-      }
-
-      final List<Candidate> seedCandidates = new ArrayList<>();
-      for (int position = 0; position < recommended.size(); position++) {
-        final Movie movie = recommended.get(position);
-        if (alreadyRated.contains(movie.getMovieID())) {
-          continue;
-        }
-        final Candidate candidate =
-            candidates.computeIfAbsent(movie.getMovieID(), id -> new Candidate(movie));
-        if (candidate.addSeed(seed, position)) {
-          seedCandidates.add(candidate);
-        }
-      }
-      perSeed.add(seedCandidates);
-    }
-
-    final List<Candidate> picked = pickOverlaps(candidates.values());
-    fillByTakingTurns(perSeed, picked);
-
-    final List<RecommendedMovie> results = new ArrayList<>();
-    for (Candidate candidate : picked) {
-      results.add(candidate.toRecommendedMovie());
-    }
-
-    if (results.isEmpty()) {
-      presenter.prepareFailView(NO_NEW_MOVIES_MESSAGE);
-    } else {
-      presenter.prepareSuccessView(new RecommendationsOutputData(results));
-    }
-  }
-
-  /** The exception's message, or a connection hint when it has none (e.g. no internet). */
-  private static String describe(IOException exception) {
-    final String message = exception.getMessage();
-    if (message == null || message.isBlank()) {
-      return NO_CONNECTION_DETAIL;
-    }
-    return message;
+    final List<Candidate> picked = rankOverlaps(pool.all());
+    fillByTakingTurns(pool.perSeed(), picked);
+    present(picked);
   }
 
   /** The user's highly rated movies, best rated first, at most MAX_SEED_MOVIES of them. */
@@ -134,8 +89,27 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
     return seeds.subList(0, Math.min(MAX_SEED_MOVIES, seeds.size()));
   }
 
+  /** The ids of every movie the user has rated, so they are never recommended. */
+  private static Set<Integer> ratedMovieIds(List<Review> reviews) {
+    final Set<Integer> ids = new HashSet<>();
+    for (Review review : reviews) {
+      ids.add(review.getMovie().getMovieID());
+    }
+    return ids;
+  }
+
+  /** Gets each seed's similar movies, in seed order, and pools them. */
+  private CandidatePool collectCandidates(List<Review> seeds, Set<Integer> alreadyRated)
+      throws IOException {
+    final CandidatePool pool = new CandidatePool();
+    for (Review seed : seeds) {
+      pool.add(seed, recommendationsDataAccess.getRecommendationsFor(seedId(seed)), alreadyRated);
+    }
+    return pool;
+  }
+
   /** Movies recommended by two or more seeds, best first, at most MAX_RESULTS of them. */
-  private static List<Candidate> pickOverlaps(Iterable<Candidate> candidates) {
+  private static List<Candidate> rankOverlaps(Iterable<Candidate> candidates) {
     final List<Candidate> overlaps = new ArrayList<>();
     for (Candidate candidate : candidates) {
       if (candidate.getSeedCount() >= 2) {
@@ -172,8 +146,63 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
     }
   }
 
+  /** Sends the picked movies to the presenter, or says there was nothing new to recommend. */
+  private void present(List<Candidate> picked) {
+    final List<RecommendedMovie> results = new ArrayList<>();
+    for (Candidate candidate : picked) {
+      results.add(candidate.toRecommendedMovie());
+    }
+
+    if (results.isEmpty()) {
+      presenter.prepareFailView(NO_NEW_MOVIES_MESSAGE);
+    } else {
+      presenter.prepareSuccessView(new RecommendationsOutputData(results));
+    }
+  }
+
+  /** The exception's message, or a connection hint when it has none (e.g. no internet). */
+  private static String describe(IOException exception) {
+    final String message = exception.getMessage();
+    if (message == null || message.isBlank()) {
+      return NO_CONNECTION_DETAIL;
+    }
+    return message;
+  }
+
   private static int seedId(Review seed) {
     return seed.getMovie().getMovieID();
+  }
+
+  /** Every candidate once, plus each seed's own candidates in TMDB order for taking turns. */
+  private static class CandidatePool {
+    // Keyed by movie id, so a movie recommended by several seeds is one candidate.
+    private final Map<Integer, Candidate> byMovieId = new LinkedHashMap<>();
+    private final List<List<Candidate>> perSeed = new ArrayList<>();
+
+    /** Adds one seed's list, skipping movies the user has rated and repeats within the list. */
+    void add(Review seed, List<Movie> recommended, Set<Integer> alreadyRated) {
+      final List<Candidate> seedCandidates = new ArrayList<>();
+      for (int position = 0; position < recommended.size(); position++) {
+        final Movie movie = recommended.get(position);
+        if (alreadyRated.contains(movie.getMovieID())) {
+          continue;
+        }
+        final Candidate candidate =
+            byMovieId.computeIfAbsent(movie.getMovieID(), id -> new Candidate(movie));
+        if (candidate.addSeed(seed, position)) {
+          seedCandidates.add(candidate);
+        }
+      }
+      perSeed.add(seedCandidates);
+    }
+
+    Iterable<Candidate> all() {
+      return byMovieId.values();
+    }
+
+    List<List<Candidate>> perSeed() {
+      return perSeed;
+    }
   }
 
   /** A movie being considered, with its running score and the seeds that recommended it. */
