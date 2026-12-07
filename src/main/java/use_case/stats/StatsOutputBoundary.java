@@ -1,5 +1,7 @@
 package use_case.stats;
 
+/** Output boundary for the stats use case. */
 public interface StatsOutputBoundary {
-    void prepareSuccessView(StatsOutputData outputData);
+  /** Presents the computed stats. */
+  void prepareSuccessView(StatsOutputData outputData);
 }

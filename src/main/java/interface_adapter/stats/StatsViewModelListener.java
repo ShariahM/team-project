@@ -1,5 +1,7 @@
 package interface_adapter.stats;
 
+/** Listener notified when the stats state changes. */
 public interface StatsViewModelListener {
-    void stateChanged();
+  /** Called when the stats state has changed. */
+  void stateChanged();
 }
