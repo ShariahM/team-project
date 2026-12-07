@@ -102,20 +102,6 @@ public class MovieService implements ExploreDataAccessInterface {
         }
     }
 
-    /**
-     * Retrieves the director's name from TMDB credits, or an empty string if no director is listed.
-     *
-     * @param movieId the TMDB movie ID
-     * @return the director's name, or an empty string if no director is listed
-     * @throws IllegalArgumentException if the movie ID is not positive
-     * @throws IOException if the request fails or TMDB returns an error response
-     * @throws InterruptedException if the request is interrupted
-     */
-    public String getMovieCredits(int movieId) throws IOException, InterruptedException {
-        validateMovieId(movieId);
-        return readDirector(getJsonObject("/movie/" + movieId + "/credits"));
-    }
-
     private List<String> readCast(JsonObject credits) {
         List<String> names = new ArrayList<>();
         JsonElement cast = credits.get("cast");
@@ -208,7 +194,7 @@ public class MovieService implements ExploreDataAccessInterface {
     }
 
     /**
-     * Retrieves the results array from a TMDB search or popular-movies response.
+     * Retrieves the results array from a TMDB search or recommendations response.
      *
      * @param response the parsed TMDB response object
      * @return the response's results array
