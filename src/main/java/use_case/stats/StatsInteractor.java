@@ -2,17 +2,18 @@ package use_case.stats;
 
 import entity.Movie;
 import entity.Review;
-
 import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+/** Computes viewing stats from all saved reviews. */
 public class StatsInteractor implements StatsInputBoundary {
   private final StatsDataAccessInterface dataAccess;
   private final StatsOutputBoundary presenter;
 
+  /** Creates an interactor with the given data access and presenter. */
   public StatsInteractor(StatsDataAccessInterface dataAccess, StatsOutputBoundary presenter) {
     this.dataAccess = dataAccess;
     this.presenter = presenter;

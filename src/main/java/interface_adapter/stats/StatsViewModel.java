@@ -3,6 +3,7 @@ package interface_adapter.stats;
 import java.util.ArrayList;
 import java.util.List;
 
+/** View model holding the stats state and notifying listeners. */
 public class StatsViewModel {
 
   public static final String TITLE_LABEL = "Movie Diary - Stats";
@@ -20,10 +21,12 @@ public class StatsViewModel {
     this.state = state;
   }
 
+  /** Registers a listener to be told when the state changes. */
   public void addListener(StatsViewModelListener listener) {
     listeners.add(listener);
   }
 
+  /** Tells every listener that the state has changed. */
   public void notifyStateChanged() {
     for (StatsViewModelListener listener : listeners) {
       listener.stateChanged();

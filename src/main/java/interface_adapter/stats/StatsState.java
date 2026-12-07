@@ -4,6 +4,7 @@ import java.time.YearMonth;
 import java.util.Map;
 import java.util.TreeMap;
 
+/** State holding the values shown on the stats page. */
 public class StatsState {
   private int totalMoviesWatched;
   private double averageRating;

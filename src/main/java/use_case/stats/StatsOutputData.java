@@ -3,6 +3,7 @@ package use_case.stats;
 import java.time.YearMonth;
 import java.util.Map;
 
+/** Holds the computed viewing stats. */
 public class StatsOutputData {
   private final int totalMoviesWatched;
   private final double averageRating;
@@ -10,6 +11,7 @@ public class StatsOutputData {
   private final int totalMinutesWatched;
   private final Map<YearMonth, Integer> minutesPerMonth;
 
+  /** Creates output data from the computed stats. */
   public StatsOutputData(
       int totalMoviesWatched,
       double averageRating,

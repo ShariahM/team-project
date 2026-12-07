@@ -4,7 +4,12 @@ import interface_adapter.stats.StatsController;
 import interface_adapter.stats.StatsState;
 import interface_adapter.stats.StatsViewModel;
 import interface_adapter.stats.StatsViewModelListener;
-
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
@@ -12,13 +17,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import java.awt.Component;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
-import java.util.Map;
 
+/** Swing view that shows the viewing stats and a Refresh button. */
 public class StatsView extends JPanel implements StatsViewModelListener {
 
   private static final DateTimeFormatter MONTH_FORMAT = DateTimeFormatter.ofPattern("MMM yyyy");
@@ -32,6 +32,7 @@ public class StatsView extends JPanel implements StatsViewModelListener {
   private final JLabel totalMinutesLabel = new JLabel();
   private final JTextArea monthlyArea = new JTextArea(8, 24);
 
+  /** Builds the stats page for the given view model. */
   public StatsView(StatsViewModel statsViewModel) {
     this.statsViewModel = statsViewModel;
     this.statsViewModel.addListener(this);
@@ -43,7 +44,7 @@ public class StatsView extends JPanel implements StatsViewModelListener {
     title.setAlignmentX(Component.CENTER_ALIGNMENT);
     title.setFont(new Font("Arial", Font.BOLD, 22));
     add(title);
-    add(Box(15));
+    add(verticalSpace(15));
 
     for (JLabel label :
         new JLabel[] {totalMoviesLabel, averageRatingLabel, topGenreLabel, totalMinutesLabel}) {
@@ -55,7 +56,7 @@ public class StatsView extends JPanel implements StatsViewModelListener {
     final JLabel monthlyTitle = new JLabel("Minutes watched per month");
     monthlyTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
     monthlyTitle.setFont(new Font("Arial", Font.BOLD, 14));
-    add(Box(15));
+    add(verticalSpace(15));
     add(monthlyTitle);
 
     monthlyArea.setEditable(false);
@@ -71,7 +72,7 @@ public class StatsView extends JPanel implements StatsViewModelListener {
         statsController.execute();
       }
     });
-    add(Box(15));
+    add(verticalSpace(15));
     add(refresh);
 
     stateChanged();
@@ -99,7 +100,7 @@ public class StatsView extends JPanel implements StatsViewModelListener {
     monthlyArea.setText(sb.length() == 0 ? "No dated entries yet." : sb.toString());
   }
 
-  private static Component Box(int height) {
+  private static Component verticalSpace(int height) {
     return javax.swing.Box.createRigidArea(new Dimension(0, height));
   }
 }
