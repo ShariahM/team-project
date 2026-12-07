@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import entity.Movie;
 import entity.Review;
 import java.io.IOException;
+import java.net.ConnectException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -299,6 +300,21 @@ class RecommendationsInteractorTest {
         };
     final RecordingPresenter presenter = run(List.of(review(1, "Seed", 5.0)), brokenTmdb);
     assertEquals(RecommendationsInteractor.LOAD_FAILED_MESSAGE + "HTTP 401", presenter.error);
+    assertNull(presenter.success);
+  }
+
+  @Test
+  void failureWithoutMessageAsksToCheckConnection() {
+    // With no internet, Java's HttpClient throws a ConnectException whose message is null.
+    final MovieRecommendationsDataAccessInterface offlineTmdb =
+        movieId -> {
+          throw new ConnectException();
+        };
+    final RecordingPresenter presenter = run(List.of(review(1, "Seed", 5.0)), offlineTmdb);
+    assertEquals(
+        RecommendationsInteractor.LOAD_FAILED_MESSAGE
+            + RecommendationsInteractor.NO_CONNECTION_DETAIL,
+        presenter.error);
     assertNull(presenter.success);
   }
 }

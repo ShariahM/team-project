@@ -29,6 +29,8 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
   public static final String NO_NEW_MOVIES_MESSAGE =
       "No new recommendations found. Try rating more movies.";
   public static final String LOAD_FAILED_MESSAGE = "Could not load recommendations: ";
+  public static final String NO_CONNECTION_DETAIL =
+      "check your internet connection and try again.";
 
   private final RatedMoviesDataAccessInterface ratedMoviesDataAccess;
   private final MovieRecommendationsDataAccessInterface recommendationsDataAccess;
@@ -74,7 +76,7 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
       try {
         recommended = recommendationsDataAccess.getRecommendationsFor(seedId(seed));
       } catch (IOException exception) {
-        presenter.prepareFailView(LOAD_FAILED_MESSAGE + exception.getMessage());
+        presenter.prepareFailView(LOAD_FAILED_MESSAGE + describe(exception));
         return;
       }
 
@@ -106,6 +108,15 @@ public class RecommendationsInteractor implements RecommendationsInputBoundary {
     } else {
       presenter.prepareSuccessView(new RecommendationsOutputData(results));
     }
+  }
+
+  /** The exception's message, or a connection hint when it has none (e.g. no internet). */
+  private static String describe(IOException exception) {
+    final String message = exception.getMessage();
+    if (message == null || message.isBlank()) {
+      return NO_CONNECTION_DETAIL;
+    }
+    return message;
   }
 
   /** The user's highly rated movies, best rated first, at most MAX_SEED_MOVIES of them. */
