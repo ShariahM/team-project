@@ -68,9 +68,6 @@ public class AppBuilder {
   private ExploreView exploreView;
   private ExploreViewModel exploreViewModel;
 
-  // private SearchViewModel searchViewModel;
-  // private SearchView searchView;
-
   private MovieDetailsView movieDetailsView;
   private MovieDetailsViewModel movieDetailsViewModel;
   private MovieDetailsController movieDetailsController;
@@ -120,33 +117,6 @@ public class AppBuilder {
     watchlistController = new WatchlistController(watchlistInteractor);
     watchlistView.setWatchlistController(watchlistController);
     watchlistController.loadWatchlist();
-    return this;
-  }
-
-  /**
-   * Placeholder for registering a standalone search view.
-   *
-   * @return this builder for chaining
-   */
-  public AppBuilder addSearchView() {
-    // searchViewModel = new SearchViewModel();
-    // searchView = new SearchView(searchViewModel);
-    // cardPanel.add(searchView, SearchViewModel.VIEW_NAME);
-    return this;
-  }
-
-  /**
-   * Placeholder for wiring a standalone search use case.
-   *
-   * @return this builder for chaining
-   */
-  public AppBuilder addSearchUseCase() {
-    // final SearchOutputBoundary searchOutputBoundary =
-    //     new SearchPresenter(viewManagerModel, searchViewModel);
-    // final SearchInputBoundary searchInteractor =
-    //     new SearchInteractor(dataAccessObject, searchOutputBoundary);
-    // final SearchController searchController = new SearchController(searchInteractor);
-    // searchView.setSearchController(searchController);
     return this;
   }
 
