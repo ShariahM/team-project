@@ -48,185 +48,244 @@ import view.StatsView;
 import view.ViewManager;
 import view.WatchlistView;
 
+/**
+ * Assembles the application's views, view models, controllers, interactors, and data access
+ * objects into the main Swing frame.
+ */
 public class AppBuilder {
-    private final JPanel cardPanel = new JPanel();
-    private final CardLayout cardLayout = new CardLayout();
-    final ViewManagerModel viewManagerModel = new ViewManagerModel();
-    ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
+  private final JPanel cardPanel = new JPanel();
+  private final CardLayout cardLayout = new CardLayout();
+  final ViewManagerModel viewManagerModel = new ViewManagerModel();
+  ViewManager viewManager = new ViewManager(cardPanel, cardLayout, viewManagerModel);
 
-    private WatchlistView watchlistView;
-    private WatchlistViewModel watchlistViewModel;
-    private WatchlistController watchlistController;
+  private WatchlistView watchlistView;
+  private WatchlistViewModel watchlistViewModel;
+  private WatchlistController watchlistController;
 
-    private final JsonMovieDataAccessObject movieDataAccessObject =
-            new JsonMovieDataAccessObject("data/movies.json");
+  private final JsonMovieDataAccessObject movieDataAccessObject =
+      new JsonMovieDataAccessObject("data/movies.json");
 
-    private ExploreView exploreView;
-    private ExploreViewModel exploreViewModel;
+  private ExploreView exploreView;
+  private ExploreViewModel exploreViewModel;
 
-    private MovieDetailsView movieDetailsView;
-    private MovieDetailsViewModel movieDetailsViewModel;
-    private MovieDetailsController movieDetailsController;
+  private MovieDetailsView movieDetailsView;
+  private MovieDetailsViewModel movieDetailsViewModel;
+  private MovieDetailsController movieDetailsController;
 
-    private StatsViewModel statsViewModel;
-    private StatsView statsView;
+  private StatsViewModel statsViewModel;
+  private StatsView statsView;
 
-    private RecommendationsViewModel recommendationsViewModel;
-    private RecommendationsView recommendationsView;
+  private RecommendationsViewModel recommendationsViewModel;
+  private RecommendationsView recommendationsView;
 
-    private final JMenu goToMenu = new JMenu("Go to");
+  private final JMenu goToMenu = new JMenu("Go to");
 
-    public AppBuilder() {
-        cardPanel.setLayout(cardLayout);
+  /**
+   * Initializes the builder and configures the shared card layout panel.
+   */
+  public AppBuilder() {
+    cardPanel.setLayout(cardLayout);
+  }
+
+  /**
+   * Creates and registers the watchlist view and its navigation menu item.
+   *
+   * @return this builder for chaining
+   */
+  public AppBuilder addWatchlistView() {
+    watchlistViewModel = new WatchlistViewModel();
+    watchlistView = new WatchlistView(watchlistViewModel);
+    if (movieDetailsController != null) {
+      watchlistView.connectMovieDetails(movieDetailsController, this::showMovieDetailsView);
+    }
+    cardPanel.add(watchlistView, WatchlistViewModel.VIEW_NAME);
+    addGoToMenuItem("Watchlist", WatchlistViewModel.VIEW_NAME);
+    return this;
+  }
+
+  /**
+   * Connects the watchlist view to its presenter, interactor, and controller, then loads saved
+   * entries.
+   *
+   * @return this builder for chaining
+   */
+  public AppBuilder addWatchlistUseCase() {
+    final WatchlistOutputBoundary watchlistOutputBoundary =
+        new WatchlistPresenter(viewManagerModel, watchlistViewModel);
+    final WatchlistInputBoundary watchlistInteractor =
+        new WatchlistInteractor(movieDataAccessObject, watchlistOutputBoundary);
+    watchlistController = new WatchlistController(watchlistInteractor);
+    watchlistView.setWatchlistController(watchlistController);
+    watchlistController.loadWatchlist();
+    return this;
+  }
+
+  /**
+   * Creates and registers the movie details view.
+   *
+   * @return this builder for chaining
+   */
+  public AppBuilder addMovieDetailsView() {
+    movieDetailsViewModel = new MovieDetailsViewModel();
+    movieDetailsView = new MovieDetailsView(movieDetailsViewModel);
+    cardPanel.add(movieDetailsView, MovieDetailsViewModel.VIEW_NAME);
+    return this;
+  }
+
+  /**
+   * Connects the movie details view to its use case and links details navigation from other views.
+   *
+   * @return this builder for chaining
+   * @throws IllegalStateException if {@link #addMovieDetailsView()} has not been called
+   */
+  public AppBuilder addMovieDetailsUseCase() {
+    if (movieDetailsView == null || movieDetailsViewModel == null) {
+      throw new IllegalStateException(
+          "Call addMovieDetailsView() before addMovieDetailsUseCase().");
+    }
+    final MovieDetailsOutputBoundary presenter =
+        new MovieDetailsPresenter(movieDetailsViewModel);
+    final MovieDetailsInputBoundary interactor = new MovieDetailsInteractor(
+        new MovieDetailsDataAccessObject(movieDataAccessObject), presenter);
+    movieDetailsController = new MovieDetailsController(interactor);
+    if (exploreView != null) {
+      exploreView.connectMovieDetails(movieDetailsController, this::showMovieDetailsView);
+    }
+    if (watchlistView != null) {
+      watchlistView.connectMovieDetails(movieDetailsController, this::showMovieDetailsView);
+    }
+    if (watchlistController != null && watchlistViewModel != null) {
+      movieDetailsView.connectWatchlist(watchlistController, watchlistViewModel);
+    }
+    return this;
+  }
+
+  /**
+   * Creates and registers the movie-search view.
+   *
+   * @return this builder for chaining
+   */
+  public AppBuilder addExploreView() {
+    exploreViewModel = new ExploreViewModel();
+    exploreView = new ExploreView(exploreViewModel);
+    cardPanel.add(exploreView, ExploreViewModel.VIEW_NAME);
+    addGoToMenuItem("Explore", ExploreViewModel.VIEW_NAME);
+    return this;
+  }
+
+  /**
+   * Connects the explore view to the TMDB-backed movie-search use case.
+   *
+   * @return this builder for chaining
+   * @throws IllegalStateException if {@link #addExploreView()} has not been called
+   */
+  public AppBuilder addExploreUseCase() {
+    if (exploreView == null || exploreViewModel == null) {
+      throw new IllegalStateException("Call addExploreView() before addExploreUseCase().");
     }
 
-    public AppBuilder addWatchlistView() {
-        watchlistViewModel = new WatchlistViewModel();
-        watchlistView = new WatchlistView(watchlistViewModel);
-        if (movieDetailsController != null) {
-            watchlistView.connectMovieDetails(movieDetailsController, this::showMovieDetailsView);
-        }
-        cardPanel.add(watchlistView, WatchlistViewModel.VIEW_NAME);
-        addGoToMenuItem("Watchlist", WatchlistViewModel.VIEW_NAME);
-        return this;
+    final ExploreOutputBoundary presenter = new ExplorePresenter(exploreViewModel);
+    final ExploreInputBoundary interactor = new ExploreInteractor(
+        new TmdbExploreDataAccessObject(), presenter);
+    final ExploreController controller = new ExploreController(interactor);
+    exploreView.setExploreController(controller);
+    return this;
+  }
+
+  /**
+   * Creates and registers the stats view and its navigation menu item.
+   *
+   * @return this builder for chaining
+   */
+  public AppBuilder addStatsView() {
+    statsViewModel = new StatsViewModel();
+    statsView = new StatsView(statsViewModel);
+    cardPanel.add(statsView, StatsViewModel.VIEW_NAME);
+    addGoToMenuItem("Stats", StatsViewModel.VIEW_NAME);
+    return this;
+  }
+
+  /**
+   * Connects the stats view to its presenter, interactor, and controller.
+   *
+   * @return this builder for chaining
+   */
+  public AppBuilder addStatsUseCase() {
+    final StatsOutputBoundary statsOutputBoundary =
+        new StatsPresenter(viewManagerModel, statsViewModel);
+    final StatsInputBoundary statsInteractor =
+        new StatsInteractor(movieDataAccessObject, statsOutputBoundary);
+    final StatsController statsController = new StatsController(statsInteractor);
+    statsView.setStatsController(statsController);
+    return this;
+  }
+
+  /**
+   * Creates and registers the recommendations view and its navigation menu item.
+   *
+   * @return this builder for chaining
+   */
+  public AppBuilder addRecommendationsView() {
+    recommendationsViewModel = new RecommendationsViewModel();
+    recommendationsView = new RecommendationsView(recommendationsViewModel);
+    cardPanel.add(recommendationsView, RecommendationsViewModel.VIEW_NAME);
+    addGoToMenuItem("Recommendations", RecommendationsViewModel.VIEW_NAME);
+    return this;
+  }
+
+  /**
+   * Connects the recommendations view to its cached TMDB interactor and movie details navigation.
+   *
+   * @return this builder for chaining
+   */
+  public AppBuilder addRecommendationsUseCase() {
+    final RecommendationsInteractor recommendationsInteractor = new RecommendationsInteractor(
+        movieDataAccessObject,
+        new CachedRecommendationsDataAccessObject(new TmdbRecommendationsDataAccessObject()),
+        new RecommendationsPresenter(recommendationsViewModel));
+    recommendationsView.setRecommendationsController(
+        new RecommendationsController(recommendationsInteractor));
+    if (movieDetailsController != null) {
+      recommendationsView.connectMovieDetails(
+          movieDetailsController, this::showMovieDetailsView);
     }
+    return this;
+  }
 
-    public AppBuilder addWatchlistUseCase() {
-        final WatchlistOutputBoundary watchlistOutputBoundary = new WatchlistPresenter(viewManagerModel, watchlistViewModel);
-        final WatchlistInputBoundary watchlistInteractor = new WatchlistInteractor(movieDataAccessObject, watchlistOutputBoundary);
-        watchlistController = new WatchlistController(watchlistInteractor);
-        watchlistView.setWatchlistController(watchlistController);
-        watchlistController.loadWatchlist();
-        return this;
-    }
+  private void showMovieDetailsView() {
+    viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
+    viewManagerModel.notifyViewChanged();
+  }
 
-    public AppBuilder addMovieDetailsView() {
-        movieDetailsViewModel = new MovieDetailsViewModel();
-        movieDetailsView = new MovieDetailsView(movieDetailsViewModel);
-        cardPanel.add(movieDetailsView, MovieDetailsViewModel.VIEW_NAME);
-        return this;
-    }
+  private void addGoToMenuItem(String label, String viewName) {
+    final JMenuItem item = new JMenuItem(label);
+    item.addActionListener(event -> {
+      viewManagerModel.setState(viewName);
+      viewManagerModel.notifyViewChanged();
+    });
+    goToMenu.add(item);
+  }
 
-    public AppBuilder addMovieDetailsUseCase() {
-        if (movieDetailsView == null || movieDetailsViewModel == null) {
-            throw new IllegalStateException(
-                    "Call addMovieDetailsView() before addMovieDetailsUseCase().");
-        }
-        final MovieDetailsOutputBoundary presenter =
-                new MovieDetailsPresenter(movieDetailsViewModel);
-        final MovieDetailsInputBoundary interactor = new MovieDetailsInteractor(
-                new MovieDetailsDataAccessObject(movieDataAccessObject), presenter);
-        movieDetailsController = new MovieDetailsController(interactor);
-        if (exploreView != null) {
-            exploreView.connectMovieDetails(movieDetailsController, this::showMovieDetailsView);
-        }
-        if (watchlistView != null) {
-            watchlistView.connectMovieDetails(movieDetailsController, this::showMovieDetailsView);
-        }
-        if (watchlistController != null && watchlistViewModel != null) {
-            movieDetailsView.connectWatchlist(watchlistController, watchlistViewModel);
-        }
-        return this;
-    }
+  /**
+   * Builds and configures the main application window with navigation menu and initial view.
+   *
+   * @return the assembled application frame
+   */
+  public JFrame build() {
+    final JFrame application = new JFrame("Movie Diary");
+    application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 
-    /**
-     * Creates and registers the movie-search view.
-     *
-     * @return this builder for chaining
-     */
-    public AppBuilder addExploreView() {
-        exploreViewModel = new ExploreViewModel();
-        exploreView = new ExploreView(exploreViewModel);
-        cardPanel.add(exploreView, ExploreViewModel.VIEW_NAME);
-        addGoToMenuItem("Explore", ExploreViewModel.VIEW_NAME);
-        return this;
-    }
+    final JMenuBar menuBar = new JMenuBar();
+    menuBar.add(goToMenu);
+    application.setJMenuBar(menuBar);
 
-    /**
-     * Connects the explore view to the TMDB-backed movie-search use case.
-     *
-     * @return this builder for chaining
-     * @throws IllegalStateException if {@link #addExploreView()} has not been called
-     */
-    public AppBuilder addExploreUseCase() {
-        if (exploreView == null || exploreViewModel == null) {
-            throw new IllegalStateException("Call addExploreView() before addExploreUseCase().");
-        }
+    application.add(cardPanel);
 
-        final ExploreOutputBoundary presenter = new ExplorePresenter(exploreViewModel);
-        final ExploreInputBoundary interactor = new ExploreInteractor(
-                new TmdbExploreDataAccessObject(), presenter);
-        final ExploreController controller = new ExploreController(interactor);
-        exploreView.setExploreController(controller);
-        return this;
-    }
+    viewManagerModel.setState(exploreView == null
+        ? WatchlistViewModel.VIEW_NAME
+        : ExploreViewModel.VIEW_NAME);
+    viewManagerModel.notifyViewChanged();
 
-    public AppBuilder addStatsView() {
-        statsViewModel = new StatsViewModel();
-        statsView = new StatsView(statsViewModel);
-        cardPanel.add(statsView, StatsViewModel.VIEW_NAME);
-        addGoToMenuItem("Stats", StatsViewModel.VIEW_NAME);
-        return this;
-    }
-
-    public AppBuilder addStatsUseCase() {
-        final StatsOutputBoundary statsOutputBoundary = new StatsPresenter(viewManagerModel, statsViewModel);
-        final StatsInputBoundary statsInteractor = new StatsInteractor(movieDataAccessObject, statsOutputBoundary);
-        final StatsController statsController = new StatsController(statsInteractor);
-        statsView.setStatsController(statsController);
-        return this;
-    }
-
-    public AppBuilder addRecommendationsView() {
-        recommendationsViewModel = new RecommendationsViewModel();
-        recommendationsView = new RecommendationsView(recommendationsViewModel);
-        cardPanel.add(recommendationsView, RecommendationsViewModel.VIEW_NAME);
-        addGoToMenuItem("Recommendations", RecommendationsViewModel.VIEW_NAME);
-        return this;
-    }
-
-    public AppBuilder addRecommendationsUseCase() {
-        final RecommendationsInteractor recommendationsInteractor = new RecommendationsInteractor(
-                movieDataAccessObject,
-                new CachedRecommendationsDataAccessObject(new TmdbRecommendationsDataAccessObject()),
-                new RecommendationsPresenter(recommendationsViewModel));
-        recommendationsView.setRecommendationsController(new RecommendationsController(recommendationsInteractor));
-        if (movieDetailsController != null) {
-            recommendationsView.connectMovieDetails(
-                    movieDetailsController, this::showMovieDetailsView);
-        }
-        return this;
-    }
-
-    private void showMovieDetailsView() {
-        viewManagerModel.setState(MovieDetailsViewModel.VIEW_NAME);
-        viewManagerModel.notifyViewChanged();
-    }
-
-    private void addGoToMenuItem(String label, String viewName) {
-        final JMenuItem item = new JMenuItem(label);
-        item.addActionListener(event -> {
-            viewManagerModel.setState(viewName);
-            viewManagerModel.notifyViewChanged();
-        });
-        goToMenu.add(item);
-    }
-
-    public JFrame build() {
-        final JFrame application = new JFrame("Movie Diary");
-        application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-
-        final JMenuBar menuBar = new JMenuBar();
-        menuBar.add(goToMenu);
-        application.setJMenuBar(menuBar);
-
-        application.add(cardPanel);
-
-        viewManagerModel.setState(exploreView == null
-                ? WatchlistViewModel.VIEW_NAME
-                : ExploreViewModel.VIEW_NAME);
-        viewManagerModel.notifyViewChanged();
-
-        return application;
-    }
+    return application;
+  }
 }
