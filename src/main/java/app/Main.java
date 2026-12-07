@@ -2,6 +2,9 @@ package app;
 
 import javax.swing.JFrame;
 
+/**
+ * Application entry point for the Movie Diary desktop application.
+ */
 public class Main {
   /**
    * Creates and displays the movie-search application.
