@@ -1,5 +1,5 @@
 package use_case.stats;
 
 public interface StatsInputBoundary {
-    void execute();
+  void execute();
 }

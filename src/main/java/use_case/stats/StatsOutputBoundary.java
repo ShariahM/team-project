@@ -1,5 +1,5 @@
 package use_case.stats;
 
 public interface StatsOutputBoundary {
-    void prepareSuccessView(StatsOutputData outputData);
+  void prepareSuccessView(StatsOutputData outputData);
 }
