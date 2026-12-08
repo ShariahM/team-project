@@ -15,6 +15,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Image;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -30,22 +31,24 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.UIManager;
 
 /** Displays the selected movie and its watchlist status. */
 public class MovieDetailsView extends JPanel implements MovieDetailsViewModelListener {
   private final MovieDetailsViewModel viewModel;
   private final JPanel content = new JPanel(new GridBagLayout());
   private final JLabel errorLabel = new JLabel();
-  private final JLabel title = new JLabel();
+  private final JTextArea title = WrappingText.create(UIManager.getFont("Label.font"));
   private final JLabel poster = new JLabel();
-  private final JLabel metadata = new JLabel();
-  private final JLabel director = new JLabel();
-  private final JTextArea cast = new JTextArea();
+  private final JTextArea metadata = WrappingText.create(UIManager.getFont("Label.font"));
+  private final JTextArea director = WrappingText.create(UIManager.getFont("Label.font"));
+  private final JTextArea cast = WrappingText.create(UIManager.getFont("Label.font"));
   private final JLabel runtime = new JLabel();
-  private final JTextArea overview = new JTextArea();
+  private final JTextArea overview = WrappingText.create(UIManager.getFont("Label.font"));
   private final JPanel summaryPanel = new JPanel(new BorderLayout(0, 6));
   private final JLabel watched = new JLabel();
   private final JLabel rating = new JLabel();
@@ -68,18 +71,7 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
 
     title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
     metadata.setFont(metadata.getFont().deriveFont(Font.PLAIN));
-    cast.setEditable(false);
-    cast.setOpaque(false);
-    cast.setLineWrap(true);
-    cast.setWrapStyleWord(true);
-    cast.setForeground(director.getForeground());
-    overview.setEditable(false);
-    overview.setOpaque(false);
-    overview.setBorder(BorderFactory.createEmptyBorder());
-    overview.setLineWrap(true);
-    overview.setWrapStyleWord(true);
     overview.setFont(metadata.getFont());
-    overview.setForeground(director.getForeground());
     summaryPanel.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0));
     summaryPanel.add(new JLabel("Overview"), BorderLayout.NORTH);
     summaryPanel.add(overview, BorderLayout.CENTER);
@@ -119,8 +111,12 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     info.add(content, BorderLayout.NORTH);
     info.add(errorLabel, BorderLayout.CENTER);
     details.add(info, BorderLayout.CENTER);
-    add(details, BorderLayout.NORTH);
-    add(summaryPanel, BorderLayout.CENTER);
+    final JPanel page = new ViewportWidthPanel(new BorderLayout());
+    page.add(details, BorderLayout.NORTH);
+    page.add(summaryPanel, BorderLayout.CENTER);
+    final JScrollPane scrollPane = new JScrollPane(page);
+    scrollPane.setBorder(BorderFactory.createEmptyBorder());
+    add(scrollPane, BorderLayout.CENTER);
     stateChanged();
   }
 
@@ -249,6 +245,7 @@ public class MovieDetailsView extends JPanel implements MovieDetailsViewModelLis
     content.setVisible(!hasError);
     poster.setIcon(null);
     poster.setVisible(false);
+    content.scrollRectToVisible(new Rectangle(0, 0, 1, 1));
     watchlistStatusLabel.setText(" ");
     if (hasError) {
       return;

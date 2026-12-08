@@ -15,11 +15,9 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
-import javax.swing.ListCellRenderer;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Font;
 import java.util.concurrent.ExecutionException;
 
@@ -69,7 +67,8 @@ public class ExploreView extends JPanel implements ExploreViewModelListener {
         topPanel.add(searchPanel, BorderLayout.CENTER);
         topPanel.add(statusLabel, BorderLayout.SOUTH);
 
-        resultsList.setCellRenderer(new MovieRenderer());
+        WrappingText.wrapRows(resultsList, ExploreView::describe,
+                movie -> movie.getOverview().isEmpty() ? null : movie.getOverview());
         resultsList.setVisibleRowCount(12);
 
         add(topPanel, BorderLayout.NORTH);
@@ -201,39 +200,15 @@ public class ExploreView extends JPanel implements ExploreViewModelListener {
     }
 
     /**
-     * Renders a movie title and release year as a list row.
+     * Formats a search result as its title and release year, leaving out an unknown year.
+     *
+     * @param movie result to describe
+     * @return the row text
      */
-    private static class MovieRenderer extends JLabel implements ListCellRenderer<ExploreState.MovieResult> {
-        /**
-         * Creates a renderer with an opaque background and row padding.
-         */
-        MovieRenderer() {
-            setOpaque(true);
-            setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        }
-
-        /**
-         * Configures the label used to display a search result.
-         *
-         * @param list list whose result is being rendered
-         * @param movie result to display
-         * @param index row index
-         * @param isSelected whether the row is selected
-         * @param cellHasFocus whether the row has focus
-         * @return this label configured for the result
-         */
-        @Override
-        public Component getListCellRendererComponent(JList<? extends ExploreState.MovieResult> list,
-                                                      ExploreState.MovieResult movie, int index,
-                                                      boolean isSelected, boolean cellHasFocus) {
-            final String year = movie.getReleaseYear() > 0
-                    ? " (" + movie.getReleaseYear() + ")"
-                    : "";
-            setText(movie.getTitle() + year);
-            setToolTipText(movie.getOverview().isEmpty() ? null : movie.getOverview());
-            setBackground(isSelected ? list.getSelectionBackground() : list.getBackground());
-            setForeground(isSelected ? list.getSelectionForeground() : list.getForeground());
-            return this;
-        }
+    private static String describe(ExploreState.MovieResult movie) {
+        final String year = movie.getReleaseYear() > 0
+                ? " (" + movie.getReleaseYear() + ")"
+                : "";
+        return movie.getTitle() + year;
     }
 }

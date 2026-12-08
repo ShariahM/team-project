@@ -40,7 +40,7 @@ public class WatchlistView extends JPanel implements WatchlistViewModelListener 
   private Runnable showMovieDetails;
   private boolean loadingDetails;
 
-  private final JPanel entriesListPanel = new JPanel();
+  private final JPanel entriesListPanel = new ViewportWidthPanel();
   private final JLabel statusMessageLabel = new JLabel(" ");
   private final List<JButton> detailsButtons = new ArrayList<>();
 
@@ -85,7 +85,6 @@ public class WatchlistView extends JPanel implements WatchlistViewModelListener 
 
     entriesListPanel.setLayout(new BoxLayout(entriesListPanel, BoxLayout.Y_AXIS));
     final JScrollPane scrollPane = new JScrollPane(entriesListPanel);
-    scrollPane.getVerticalScrollBar().setUnitIncrement(16);
     add(scrollPane, BorderLayout.CENTER);
   }
 
@@ -149,14 +148,13 @@ public class WatchlistView extends JPanel implements WatchlistViewModelListener 
     card.setBorder(BorderFactory.createCompoundBorder(
         BorderFactory.createLineBorder(Color.LIGHT_GRAY, 1),
         BorderFactory.createEmptyBorder(12, 12, 12, 12)));
-    card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 160));
 
     final JPanel infoPanel = new JPanel();
     infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.Y_AXIS));
 
     final String yearStr = entry.getReleaseYear() > 0 ? " (" + entry.getReleaseYear() + ")" : "";
-    final JLabel movieTitle = new JLabel(entry.getTitle() + yearStr);
-    movieTitle.setFont(new Font("Arial", Font.BOLD, 16));
+    final JTextArea movieTitle = WrappingText.create(new Font("Arial", Font.BOLD, 16));
+    movieTitle.setText(entry.getTitle() + yearStr);
 
     final String directorStr = (entry.getDirector() == null || entry.getDirector().isBlank())
         ? "" : "Directed by: " + entry.getDirector();
@@ -174,8 +172,8 @@ public class WatchlistView extends JPanel implements WatchlistViewModelListener 
 
     final String reviewPreview = (entry.getReviewText() == null || entry.getReviewText().isBlank())
         ? "No review text added." : "\"" + entry.getReviewText() + "\"";
-    final JLabel reviewLabel = new JLabel(reviewPreview);
-    reviewLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+    final JTextArea reviewText = WrappingText.create(new Font("Arial", Font.PLAIN, 13));
+    reviewText.setText(reviewPreview);
 
     infoPanel.add(movieTitle);
     if (!directorStr.isBlank()) {
@@ -185,7 +183,7 @@ public class WatchlistView extends JPanel implements WatchlistViewModelListener 
     infoPanel.add(ratingLabel);
     infoPanel.add(dateLabel);
     infoPanel.add(Box.createRigidArea(new Dimension(0, 4)));
-    infoPanel.add(reviewLabel);
+    infoPanel.add(reviewText);
 
     final JPanel editDeletePanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 0));
     final JButton editButton = new JButton("Edit");

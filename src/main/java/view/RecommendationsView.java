@@ -64,6 +64,7 @@ public class RecommendationsView extends JPanel implements RecommendationsViewMo
     messageLabel.setFont(new Font("Arial", Font.PLAIN, 14));
 
     resultsList.setFont(new Font("Arial", Font.PLAIN, 14));
+    WrappingText.wrapRows(resultsList, line -> line);
     final JScrollPane scrollPane = new JScrollPane(resultsList);
     scrollPane.setPreferredSize(new Dimension(520, 260));
     scrollPane.setAlignmentX(Component.CENTER_ALIGNMENT);
